@@ -14,10 +14,10 @@ def print_ir(ir):
         print()
 
 def main():
-    parser = argparse.ArgumentParser(description="Ассемблер УВМ (Вариант 6)")
+    parser = argparse.ArgumentParser(description="Ассемблер УВМ")
     parser.add_argument('source', help="Путь к исходному файлу")
-    parser.add_argument('binary', help="Путь к выходному бинарному файлу")
-    parser.add_argument('--test', action='store_true', help="Режим тестирования")
+    parser.add_argument('binary', help="Путь к бинарному файлу")
+    parser.add_argument('--test', action='store_true', help="Тест")
     args = parser.parse_args()
 
     try:
@@ -30,7 +30,7 @@ def main():
     try:
         ir = assemble(text)
     except ValueError as e:
-        print(f"Ошибка ассемблирования: {e}", file=sys.stderr)
+        print(f"Ошибка: {e}", file=sys.stderr)
         sys.exit(1)
 
     if args.test:
@@ -38,7 +38,7 @@ def main():
     else:
         with open(args.binary, 'wb') as f:
             f.write(b'')
-        print(f"Успешно! Результат сохранен в {args.binary}")
+        print(f"Успешно! Файл: {args.binary}")
 
 if __name__ == '__main__':
     main()
