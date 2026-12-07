@@ -1,7 +1,11 @@
+
+"""CLI-интерфейс ассемблера для первого этапа."""
+
 import argparse
 import sys
 
 from src.assembler import assemble
+
 
 def print_ir(ir):
     """Выводит промежуточное представление программы."""
@@ -17,12 +21,11 @@ def print_ir(ir):
         print()
 
 
-def main():
-    """Обрабатывает аргументы и запускает ассемблер."""
+def _create_parser():
+    """Создаёт парсер аргументов командной строки."""
     parser = argparse.ArgumentParser(
         description="Ассемблер УВМ"
     )
-
     parser.add_argument(
         "source",
         help="Путь к исходному файлу",
@@ -36,12 +39,28 @@ def main():
         action="store_true",
         help="Тестовый режим",
     )
+    return parser
 
+
+def _read_source(path):
+    """Читает исходный файл программы."""
+    with open(path, "r", encoding="utf-8") as file:
+        return file.read()
+
+
+def _write_binary(path):
+    """Создаёт выходной файл для машинного кода."""
+    with open(path, "wb") as file:
+        file.write(b"")
+
+
+def main():
+    """Запускает CLI и выполняет ассемблирование."""
+    parser = _create_parser()
     args = parser.parse_args()
 
     try:
-        with open(args.source, "r", encoding="utf-8") as file:
-            text = file.read()
+        text = _read_source(args.source)
     except FileNotFoundError:
         print(
             f"Файл не найден: {args.source}",
@@ -58,9 +77,7 @@ def main():
     if args.test:
         print_ir(ir)
     else:
-        with open(args.binary, "wb") as file:
-            file.write(b"")
-
+        _write_binary(args.binary)
         print(f"Успешно! Файл: {args.binary}")
 
 

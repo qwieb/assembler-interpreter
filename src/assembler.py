@@ -1,12 +1,8 @@
 
-"""Ассемблер УВМ: перевод текста в промежуточное представление.
-
-Модуль разбирает команды ассемблера и формирует список
-словарей с полями машинных инструкций.
-"""
+"""Ассемблер УВМ: перевод текста в промежуточное представление."""
 
 import re
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple, Callable
 
 from src.isa import (
     OP_LOAD_CONST,
@@ -23,7 +19,7 @@ ARGS_COUNT_MOD = 3
 
 
 def _make_load_const(args: List[int]) -> Dict[str, Any]:
-    """Формирует промежуточное представление загрузки константы."""
+    """Формирует представление загрузки константы."""
     return {
         "op": "load_const",
         "A": OP_LOAD_CONST,
@@ -33,7 +29,7 @@ def _make_load_const(args: List[int]) -> Dict[str, Any]:
 
 
 def _make_load_mem(args: List[int]) -> Dict[str, Any]:
-    """Формирует промежуточное представление чтения из памяти."""
+    """Формирует представление чтения из памяти."""
     return {
         "op": "load_mem",
         "A": OP_LOAD_MEM,
@@ -44,7 +40,7 @@ def _make_load_mem(args: List[int]) -> Dict[str, Any]:
 
 
 def _make_store_mem(args: List[int]) -> Dict[str, Any]:
-    """Формирует промежуточное представление записи в память."""
+    """Формирует представление записи в память."""
     return {
         "op": "store_mem",
         "A": OP_STORE_MEM,
@@ -54,7 +50,7 @@ def _make_store_mem(args: List[int]) -> Dict[str, Any]:
 
 
 def _make_mod(args: List[int]) -> Dict[str, Any]:
-    """Формирует промежуточное представление операции остатка."""
+    """Формирует представление операции взятия остатка."""
     return {
         "op": "mod",
         "A": OP_MOD,
@@ -64,8 +60,60 @@ def _make_mod(args: List[int]) -> Dict[str, Any]:
     }
 
 
+HANDLERS = {
+    "load_const": (
+        _make_load_const,
+        ARGS_COUNT_LOAD_CONST,
+    ),
+    "load_mem": (
+        _make_load_mem,
+        ARGS_COUNT_LOAD_MEM,
+    ),
+    "store_mem": (
+        _make_store_mem,
+        ARGS_COUNT_STORE_MEM,
+    ),
+    "mod": (
+        _make_mod,
+        ARGS_COUNT_MOD,
+    ),
+}
+
+
+def _parse_arguments(raw_args: str) -> List[int]:
+    """Преобразует текст аргументов в список чисел."""
+    return [
+        int(value.strip())
+        for value in raw_args.split(",")
+    ]
+
+
+def _get_handler(
+    cmd: str,
+) -> Tuple[Callable, int]:
+    """Возвращает обработчик команды и число аргументов."""
+    if cmd not in HANDLERS:
+        raise ValueError(f"Неизвестная команда: {cmd}")
+
+    return HANDLERS[cmd]
+
+
+def _validate_arguments(
+    cmd: str,
+    args: List[int],
+    expected: int,
+    line: str,
+) -> None:
+    """Проверяет количество аргументов команды."""
+    if len(args) != expected:
+        raise ValueError(
+            f"Команда {cmd} требует {expected} аргументов: "
+            f"{line}"
+        )
+
+
 def parse_asm_line(line: str) -> Optional[Dict[str, Any]]:
-    """Разбирает одну строку ассемблера в промежуточное представление."""
+    """Разбирает одну строку ассемблера."""
     line = line.strip()
 
     if not line or line.startswith("#"):
@@ -79,46 +127,16 @@ def parse_asm_line(line: str) -> Optional[Dict[str, Any]]:
         )
 
     cmd = match.group(1)
-    args = [
-        int(value.strip())
-        for value in match.group(2).split(",")
-    ]
+    args = _parse_arguments(match.group(2))
+    handler, expected = _get_handler(cmd)
 
-    handlers = {
-        "load_const": (
-            _make_load_const,
-            ARGS_COUNT_LOAD_CONST,
-        ),
-        "load_mem": (
-            _make_load_mem,
-            ARGS_COUNT_LOAD_MEM,
-        ),
-        "store_mem": (
-            _make_store_mem,
-            ARGS_COUNT_STORE_MEM,
-        ),
-        "mod": (
-            _make_mod,
-            ARGS_COUNT_MOD,
-        ),
-    }
-
-    if cmd not in handlers:
-        raise ValueError(f"Неизвестная команда: {cmd}")
-
-    handler, expected_args = handlers[cmd]
-
-    if len(args) != expected_args:
-        raise ValueError(
-            f"Команда {cmd} требует {expected_args} аргументов: "
-            f"{line}"
-        )
+    _validate_arguments(cmd, args, expected, line)
 
     return handler(args)
 
 
 def assemble(text: str) -> List[Dict[str, Any]]:
-    """Преобразует текст программы в список промежуточных команд."""
+    """Преобразует текст программы в список команд."""
     ir = []
 
     for line in text.splitlines():
