@@ -2,7 +2,7 @@
 """Ассемблер УВМ: перевод текста в промежуточное представление."""
 
 import re
-from typing import List, Dict, Any, Optional, Tuple, Callable
+from typing import List, Dict, Any, Optional, Tuple
 
 from src.isa import (
     OP_LOAD_CONST,
@@ -88,9 +88,7 @@ def _parse_arguments(raw_args: str) -> List[int]:
     ]
 
 
-def _get_handler(
-    cmd: str,
-) -> Tuple[Callable, int]:
+def _get_handler(cmd: str) -> Tuple[Any, int]:
     """Возвращает обработчик команды и число аргументов."""
     if cmd not in HANDLERS:
         raise ValueError(f"Неизвестная команда: {cmd}")
@@ -136,7 +134,7 @@ def parse_asm_line(line: str) -> Optional[Dict[str, Any]]:
 
 
 def assemble(text: str) -> List[Dict[str, Any]]:
-    """Преобразует текст программы в список команд."""
+    """Преобразует текст программы в список IR-команд."""
     ir = []
 
     for line in text.splitlines():

@@ -1,24 +1,11 @@
 
-"""CLI-интерфейс ассемблера для первого этапа."""
+"""CLI-интерфейс ассемблера учебной виртуальной машины."""
 
 import argparse
 import sys
 
 from src.assembler import assemble
-
-
-def print_ir(ir):
-    """Выводит промежуточное представление программы."""
-    print("=== Тестовый режим: Промежуточное представление ===")
-
-    for index, cmd in enumerate(ir, start=1):
-        print(f"Команда {index} ({cmd['op']}):")
-
-        for field, value in cmd.items():
-            if field != "op":
-                print(f"  {field} = {value}")
-
-        print()
+from src.translator import translate, encode_instruction
 
 
 def _create_parser():
@@ -48,37 +35,44 @@ def _read_source(path):
         return file.read()
 
 
-def _write_binary(path):
-    """Создаёт выходной файл для машинного кода."""
+def _write_binary(path, data):
+    """Записывает машинный код в бинарный файл."""
     with open(path, "wb") as file:
-        file.write(b"")
+        file.write(data)
+
+
+def _print_machine_code(ir):
+    """Выводит машинные команды в шестнадцатеричном формате."""
+    print("=== Машинное представление ===")
+
+    for index, command in enumerate(ir, start=1):
+        encoded = encode_instruction(command)
+        values = ", ".join(
+            f"0x{byte:02X}" for byte in encoded
+        )
+        print(f"Команда {index} ({command['op']}): {values}")
 
 
 def main():
-    """Запускает CLI и выполняет ассемблирование."""
+    """Запускает ассемблер и выполняет трансляцию."""
     parser = _create_parser()
     args = parser.parse_args()
 
     try:
         text = _read_source(args.source)
-    except FileNotFoundError:
-        print(
-            f"Файл не найден: {args.source}",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-
-    try:
         ir = assemble(text)
-    except ValueError as error:
+        binary = translate(ir)
+        _write_binary(args.binary, binary)
+    except (OSError, ValueError, KeyError) as error:
         print(f"Ошибка: {error}", file=sys.stderr)
         sys.exit(1)
 
+    print(f"Количество команд: {len(ir)}")
+
     if args.test:
-        print_ir(ir)
-    else:
-        _write_binary(args.binary)
-        print(f"Успешно! Файл: {args.binary}")
+        _print_machine_code(ir)
+
+    print(f"Бинарный файл сохранён: {args.binary}")
 
 
 if __name__ == "__main__":
